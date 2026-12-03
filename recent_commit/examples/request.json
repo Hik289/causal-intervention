@@ -1,0 +1,27 @@
+{
+  "findings": [
+    {
+      "id": "loop-bound",
+      "file": "billing/cart.py",
+      "line": 3,
+      "text": "The loop stops one item early, so the last item is never added to the total.",
+      "severity": "high",
+      "fixes": [{"start": 3, "end": 3, "replacement": "    for i in range(len(items)):"}]
+    },
+    {
+      "id": "discount-sign",
+      "file": "billing/cart.py",
+      "line": 6,
+      "text": "The discount is added instead of subtracted.",
+      "severity": "medium",
+      "fixes": [{"start": 6, "end": 6, "replacement": "    return result + discount"}]
+    },
+    "billing/ui.js:4 — low — the label is not escaped — escape it"
+  ],
+  "files": {
+    "billing/cart.py": "def total(items, discount):\n    result = 0\n    for i in range(len(items) - 1):\n        result += items[i].price\n\n    return result - discount\n",
+    "billing/ui.js": "export function label(name) {\n  const el = document.createElement('span');\n  el.textContent = name;\n  return el;\n}\n"
+  },
+  "threshold": 0.5,
+  "output": "json"
+}

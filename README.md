@@ -9,6 +9,25 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
 </p>
 
+## 🔥 News
+
+- **[2026-12-02] 🚀 Recent commit: CIVER now runs inside any app.** Review bots, IDE plugins, CI checks, code-review dashboards, and LLM reviewers can now ask CIVER which of their findings point to real defects. The new adapter in [`recent_commit/`](recent_commit), `civer_adapter`, reads findings in the formats these apps already produce: reviewer lines, JSON, SARIF, GitHub and GitLab review comments, and reviewdog. The app's own LLM writes each finding's interventions but never judges the finding. CIVER then scores every program state with $F_\theta$, $R_\phi$, and $G_\psi$ in numpy and returns each finding as kept, held as a likely false positive, a near-duplicate, or not checked. Results come back as JSON, Markdown, SARIF, or a GitHub review, from Python, the command line, or an HTTP, ASGI, or WSGI endpoint. The training and evaluation code is unchanged.
+
+  ```python
+  from civer_adapter import CausalReview
+
+  review = CausalReview.from_model_dir("civer-model", llm=my_llm)
+  report = review.run(
+      findings="app/cart.py:3 — high — the loop skips the last item — iterate over all items",
+      source="path/to/checkout",
+  )
+  print(report.to_markdown())
+  ```
+
+  `my_llm` is any function from a prompt to text, or `OpenAIChat` and `AnthropicChat`. `python -m civer_adapter convert` turns a checkpoint from `scripts/train_full.py` into the model folder without torch, `python -m civer_adapter serve` exposes the same review over HTTP, and an `AppAdapter` subclass connects any other app in a few lines. See [recent_commit/README.md](recent_commit/README.md).
+
+## Overview
+
 CIVER checks whether a code-review critique identifies a real defect by comparing its validity score across controlled program changes. Removing the claimed defect should lower the score, while unrelated edits and semantics-preserving transformations should leave it stable. Three jointly trained modules rank candidate interventions, score the same critique across program states, and combine these responses to verify critiques and select nonredundant findings.
 
 ![CIVER framework](assets/civic_pipeline.png)
@@ -112,6 +131,7 @@ tools/       Dataset construction, frozen features, and diagnostics
 env/         Dependencies and an empty local configuration template
 assets/      Framework figure
 tests/       Offline checks of gradients, objectives, selection, and training
+recent_commit/  Adapter that runs CIVER's verification inside any app
 ```
 
 | Entry point | Purpose |
