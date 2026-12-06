@@ -1,6 +1,8 @@
+<div align="center">
+
 <h1 align="center">CIVER</h1>
 
-<p align="center"><strong>Causal Intervention Verification for Reliable Code Review</strong></p>
+<h3 align="center">Causal Intervention Verification for Reliable Code Review</h3>
 
 <p align="center">
   <a href="https://arxiv.org/abs/2610.36010"><img src="https://img.shields.io/badge/arXiv-2610.36010-b31b1b" alt="arXiv:2610.36010"></a>
@@ -9,11 +11,25 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
 </p>
 
-## Overview
+<p align="center">
+  <a href="#-overview"><b>Overview</b></a> &nbsp;·&nbsp;
+  <a href="#-news"><b>News</b></a> &nbsp;·&nbsp;
+  <a href="#-framework"><b>Framework</b></a> &nbsp;·&nbsp;
+  <a href="#-getting-started"><b>Getting started</b></a> &nbsp;·&nbsp;
+  <a href="#-citation"><b>Citation</b></a>
+</p>
+
+</div>
+
+## 📖 Overview
 
 CIVER checks whether a code-review critique identifies a real defect by comparing its validity score across controlled program changes. Removing the claimed defect should lower the score, while unrelated edits and semantics-preserving transformations should leave it stable. Three jointly trained modules rank candidate interventions, score the same critique across program states, and combine these responses to verify critiques and select nonredundant findings.
 
+<div align="center">
+
 ![CIVER framework](assets/civic_pipeline.png)
+
+</div>
 
 ## 🔥 News
 
@@ -32,33 +48,33 @@ CIVER checks whether a code-review critique identifies a real defect by comparin
 
   `my_llm` is any function from a prompt to text, or `OpenAIChat` and `AnthropicChat`. `python -m civer_adapter convert` turns a checkpoint from `scripts/train_full.py` into the model folder without torch, `python -m civer_adapter serve` exposes the same review over HTTP, and an `AppAdapter` subclass connects any other app in a few lines. See [recent_commit/README.md](recent_commit/README.md).
 
-## Framework
+## 🧩 Framework
 
 Three lightweight modules are jointly optimized over frozen code, critique, and code–critique representations.
 
 | Module | Parameters | Role |
-| --- | --- | --- |
-| Critique module | $F_\theta$ | Score the same critique across program states with shared cross-attention and a scoring MLP. |
-| Intervention module | $R_\phi$ | Estimate candidate relevance and select a defect-related intervention. |
-| Verifier module | $G_\psi$ | Combine the original score with intervention responses to estimate validity and select a critique subset. |
+| :-- | :-: | :-- |
+| **Critique module** | $F_\theta$ | Score the same critique across program states with shared cross-attention and a scoring MLP. |
+| **Intervention module** | $R_\phi$ | Estimate candidate relevance and select a defect-related intervention. |
+| **Verifier module** | $G_\psi$ | Combine the original score with intervention responses to estimate validity and select a critique subset. |
 
 The reviewer, representation encoders, and intervention generator remain frozen. Training uses relevance-weighted candidate responses so that gradients reach all three modules; inference selects the highest-ranked intervention. Token features additionally support location and supporting-context predictions. Pooled features represent one context position and do not provide source-line localization.
 
-## Training objectives
+## 🎯 Training objectives
 
 | Objective | Purpose |
-| --- | --- |
-| Critique validity | Supervise the verifier's final validity probability. |
-| Defect removal | Reduce the critique score after a verified targeted repair. |
-| Unrelated modification | Preserve the score under changes unrelated to the claim. |
-| Semantic transformation | Preserve validity and align location and supporting-context distributions through explicit transformation maps. |
-| Intervention ranking | Assign higher relevance to verified targeted repairs. |
-| Intervention minimality | Prefer smaller verified repairs using actual edit costs, without rewarding no-op or unverified candidates. |
-| Review selection | Learn a validity-supervised gate with review-size and redundancy penalties. |
+| :-- | :-- |
+| **Critique validity** | Supervise the verifier's final validity probability. |
+| **Defect removal** | Reduce the critique score after a verified targeted repair. |
+| **Unrelated modification** | Preserve the score under changes unrelated to the claim. |
+| **Semantic transformation** | Preserve validity and align location and supporting-context distributions through explicit transformation maps. |
+| **Intervention ranking** | Assign higher relevance to verified targeted repairs. |
+| **Intervention minimality** | Prefer smaller verified repairs using actual edit costs, without rewarding no-op or unverified candidates. |
+| **Review selection** | Learn a validity-supervised gate with review-size and redundancy penalties. |
 
 The modules expose separate parameter groups for joint optimization. Loss weights and training settings are configured in the training code and command-line interface. Verified bug-inducing interventions also supervise stale critiques on repaired programs. Missing controls, edit measurements, and structural annotations use explicit availability masks; they do not become fabricated observations. Subset selection supports exact and greedy inference.
 
-## Getting started
+## 🚀 Getting started
 
 Run commands from the repository root:
 
@@ -84,7 +100,7 @@ An optional identity candidate represents abstention using the measured original
 
 The trainer can balance classification and intervention discrimination with a joint validation criterion. When human locations are unavailable, optional repair-span supervision is recorded explicitly as a weak proxy. Exact copies of a finding are removed before the formal split is evaluated; multiple program-state views do not count as additional review comments.
 
-## Finding filtering
+## 🔍 Finding filtering
 
 `python -m scripts.train_finding_filter --help` exposes reviewer-anchored adaptation of the complete three-module model. It supports separate module learning rates, explicit dropout-only checkpoint transfer, residual regularization, class-balanced supervision, and training-only ordering losses. The frozen reviewer score must be available for every finding. Supply real PR identifiers in the feature archive or an explicit case-to-PR mapping so workload metrics retain the full PR denominator.
 
@@ -96,12 +112,12 @@ Decision thresholds are calibrated on validation data. Fixed-recall evaluation u
 
 For a table that must use one checkpoint, `python -m scripts.select_table_checkpoint --help` provides a separate selection utility. Supply complete measured candidate rows, metric directions, and an explicit primary metric. It keeps the entire selected row together, rejects cells carrying a different epoch or weight hash, and can verify retained checkpoint bytes. Secondary metrics break primary-metric ties. Validation selection is the default; selecting on test results is explicitly recorded as exploratory. Cross-validation requires distinct fold models at a shared epoch and must be recorded as such, rather than described as one set of weights.
 
-## Data interface
+## 💾 Data interface
 
 The joint trainer accepts an NPZ archive with the following arrays:
 
 | Arrays | Content |
-| --- | --- |
+| :-- | :-- |
 | `original`, `critique` | Frozen code and critique features. |
 | `candidates` | Candidate targeted-intervention features for each critique. |
 | `unrelated`, `transformed` | Corresponding control states, shared or supplied per candidate. |
@@ -122,7 +138,7 @@ Code, critique, and paired representations may be pooled vectors or fixed-length
 
 Transformed states must be supplied rather than replaced by a zero loss. Identical original/control representations are reported as data diagnostics and cannot establish a response to a distinct intervention.
 
-## Repository layout
+## 📁 Repository layout
 
 ```text
 civic/       Trainable modules, joint objectives, paths, and optional service adapters
@@ -135,7 +151,7 @@ recent_commit/  Adapter that runs CIVER's verification inside any app
 ```
 
 | Entry point | Purpose |
-| --- | --- |
+| :-- | :-- |
 | `civic/models.py` | Shared critique scorer, response verifier, and complete CIVER model. |
 | `civic/ranking.py` | Intervention relevance and critique-subset selection. |
 | `civic/objectives.py` | Seven joint training objectives. |
@@ -157,7 +173,7 @@ The `civic` import namespace and original training and evaluation workflows rema
 
 The retrieval trainer starts from a checkpoint whose three modules have already been trained. It retains the critique and verifier modules and adapts the intervention module to actual patch-text representations. Its selected checkpoint is used for retrieval; the joint-training checkpoint remains the source for classification and downstream selection.
 
-## Verification
+## ✅ Verification
 
 Paired evaluation distinguishes score ordering from verdict changes. `pair_accuracy` measures whether the original score exceeds the repaired-state score; the historical `target_flip_rate` measures a score drop beyond its margin. `verdict_flip_metrics` reports `directional_verdict_flip_rate`: the fraction of all supplied matched pairs whose original score meets the decision threshold and whose repaired-state score falls below it. Use each method's validation-calibrated threshold for both states. Counts and the denominator are retained, and unrelated controls are not required to measure verdict changes. For transformations, `fp_rate_reduction` divides the decrease in false positives by all negative findings; the historical `fp_reduction` retains its relative-to-original-false-positives definition.
 
@@ -167,11 +183,7 @@ python -m pytest -q
 
 The offline checks cover the training graph, module gradients, state inputs, candidate masks, exact subset selection, and validation-based checkpointing. They verify the implementation and do not regenerate benchmark scores.
 
-## License
-
-The code is released under the [MIT License](LICENSE).
-
-## Citation
+## 📝 Citation
 
 If you use CIVER in your research, please cite:
 
@@ -187,3 +199,7 @@ If you use CIVER in your research, please cite:
   url           = {https://arxiv.org/abs/2610.36010}
 }
 ```
+
+## 📜 License
+
+The code is released under the [MIT License](LICENSE).
